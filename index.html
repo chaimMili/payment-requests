@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2F5496">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="דרישות תשלום">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>דרישות תשלום</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--mut:#6b6a63;--line:#e2e0d8;--acc:#2f6f5e;--accsoft:#e3f0ec;--danger:#b3412f;--input:#fbfaf7}
+@media (prefers-color-scheme:dark){:root{--bg:#161715;--card:#1f211f;--ink:#ecebe5;--mut:#9a988f;--line:#33352f;--acc:#6fbfa8;--accsoft:#22332e;--danger:#e07a67;--input:#191b19}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Heebo","Assistant",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height:1.5}
+.wrap{max-width:860px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(60px + env(safe-area-inset-bottom,0px))}
+h1{font-size:22px;margin:0 0 14px}
+.tabs{display:flex;gap:8px;margin-bottom:18px}
+.tab{flex:1;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.tab.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+input[type=text],input[type=number],input[type=month]{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--input);color:var(--ink);font:inherit}
+.row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.row>*{flex:1;min-width:90px}
+.row>.x{flex:0 0 auto;min-width:0}
+.days{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.chip{padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--input);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;user-select:none}
+.chip.on{background:var(--accsoft);border-color:var(--acc);color:var(--acc);font-weight:600}
+.chip.abs{background:transparent;border-color:var(--danger);color:var(--danger);text-decoration:line-through}
+.btn{padding:9px 16px;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:9px;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--acc)}
+.btn.del{background:transparent;border-color:var(--line);color:var(--danger);padding:9px 12px}
+.sub{font-size:13px;color:var(--mut);margin:10px 0 6px;font-weight:600}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.head h2{margin:0;font-size:17px}
+.note{font-size:13px;color:var(--mut)}
+.gap{height:8px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+/* The payment request document – mirrors the sample PDF (letter page, Arial, blue title, gray striped table) */
+.doc{--u:8.16px;width:100%;max-width:816px;margin:14px auto 0;aspect-ratio:8.5/11;background:#fff;color:#000;
+  border:1px solid #d8d6cf;border-radius:4px;padding:calc(var(--u)*6.5) 0 0;font-family:Arial,"Helvetica Neue",Helvetica,sans-serif;position:relative;overflow:hidden}
+.doc .bsd{position:absolute;top:4.6%;right:14%;font-size:calc(var(--u)*1.35)}
+.doc .inner{padding:0 calc(var(--u)*12)}
+.doc h3{font-size:calc(var(--u)*3.3);font-weight:400;color:#2F5496;text-align:center;margin:0}
+.doc .ttl{font-size:calc(var(--u)*2.6);color:#2F5496;text-align:center;margin:calc(var(--u)*.2) 0 0}
+.doc .center{font-size:calc(var(--u)*1.6);color:#747474;text-align:center;margin:calc(var(--u)*2.4) 0 0}
+.doc h4{font-size:calc(var(--u)*1.5);font-weight:400;color:#747474;text-align:center;margin:calc(var(--u)*1.2) 0 calc(var(--u)*2.2)}
+.doc table{border-collapse:collapse;width:100%;font-size:calc(var(--u)*1.85)}
+.doc th{font-weight:700;font-style:italic;text-align:center;padding:calc(var(--u)*.5) calc(var(--u)*1);border-bottom:1px solid #7F7F7F}
+.doc td{text-align:center;padding:calc(var(--u)*.6) calc(var(--u)*1)}
+.doc th:first-child,.doc td:first-child{text-align:right}
+.doc tbody tr:nth-child(odd){background:#F2F2F2}
+.doc tbody tr:last-child td{border-bottom:1px solid #7F7F7F}
+.doc tfoot td{font-style:italic;color:#7F7F7F;padding:calc(var(--u)*.5) calc(var(--u)*1)}
+.doc .abnote{font-size:calc(var(--u)*1.3);color:#7F7F7F;font-style:italic;margin-top:calc(var(--u)*2.5);text-align:right}
+
+@media print{
+  @page{size:letter;margin:0}
+  body{background:#fff}
+  .wrap{padding:0;max-width:none}
+  h1,.tabs,.ctl,.noprint,#settings{display:none!important}
+  .card{border:none;padding:0;margin:0;background:none}
+  .doc{border:none;margin:0;border-radius:0;aspect-ratio:auto;height:10.9in;max-width:none;page-break-after:always;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .doc:last-child{page-break-after:auto}
+}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <h1>דרישות תשלום חודשיות</h1>
+  <div class="tabs">
+    <button class="tab on" id="tabGen" onclick="show('gen')">הפקת דרישות</button>
+    <button class="tab" id="tabSet" onclick="show('set')">הגדרות</button>
+  </div>
+
+  <section id="gen"></section>
+  <section id="settings" style="display:none"></section>
+</div>
+
+<script>
+const MONTHS=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+const DAYN=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
+const KEY='payment-request-tool-v1';
+
+let state={biz:'חוגגים עם חגית',centers:[],absences:{}};
+try{const s=localStorage.getItem(KEY);if(s){state=Object.assign(state,JSON.parse(s))}}catch(e){}
+
+/* ---------- GitHub sync (optional) ---------- */
+const GHKEY='payment-request-gh';
+let gh={repo:'',branch:'main',path:'settings.json',token:'',auto:false};
+try{Object.assign(gh,JSON.parse(localStorage.getItem(GHKEY)||'{}'))}catch(e){}
+function saveGh(){try{localStorage.setItem(GHKEY,JSON.stringify(gh))}catch(e){}}
+let ghSha=null,ghTimer=null;
+function ghOk(){return /^[^\/\s]+\/[^\/\s]+$/.test((gh.repo||'').trim())&&!!(gh.token||'').trim()}
+function ghUrl(){return 'https://api.github.com/repos/'+gh.repo.trim()+'/contents/'+(gh.path||'settings.json').split('/').map(encodeURIComponent).join('/')}
+function ghHeaders(){return {Authorization:'Bearer '+gh.token.trim(),Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}}
+function ghStatus(t){const e=document.getElementById('gh-status');if(e)e.textContent=t||''}
+function b64enc(str){const b=new TextEncoder().encode(str);let bin='';b.forEach(x=>bin+=String.fromCharCode(x));return btoa(bin)}
+function b64dec(b64){const bin=atob(b64.replace(/\s/g,''));return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))}
+async function ghGet(){
+  const r=await fetch(ghUrl()+'?ref='+encodeURIComponent(gh.branch||'main'),{headers:ghHeaders(),cache:'no-store'});
+  if(r.status===404)return null;
+  if(!r.ok)throw new Error(r.status===401||r.status===403?'אין הרשאה (בדוק טוקן והרשאות)':'GitHub '+r.status);
+  const j=await r.json();
+  return {sha:j.sha,data:JSON.parse(b64dec(j.content))};
+}
+function refresh(){if(document.getElementById('settings').style.display!=='none')renderSet();else renderGen()}
+async function ghLoad(){
+  if(!ghOk()){ghStatus('מלא ריפו (user/repo) וטוקן.');return}
+  try{
+    ghStatus('טוען...');
+    const r=await ghGet();
+    if(!r){ghSha=null;ghStatus('הקובץ עדיין לא קיים ב־GitHub. לחץ "שמור ל־GitHub" כדי ליצור אותו.');return}
+    ghSha=r.sha;
+    state.biz=r.data.biz!==undefined?r.data.biz:state.biz;
+    state.centers=r.data.centers||[];
+    state.absences=r.data.absences||{};
+    migrate();saveLocal();refresh();
+    ghStatus('נטען מ־GitHub ✓');
+  }catch(e){ghStatus('שגיאה בטעינה: '+e.message)}
+}
+async function ghSave(auto){
+  if(!ghOk()){ghStatus('מלא ריפו (user/repo) וטוקן.');return}
+  try{
+    ghStatus('שומר...');
+    const cur=await ghGet();
+    if(cur&&cur.sha!==ghSha){
+      if(auto){ghStatus('הקובץ ב־GitHub שונה ממכשיר אחר. לחץ "טען" או "שמור" ידנית.');return}
+      if(!confirm('הקובץ ב־GitHub שונה מאז הטעינה האחרונה בטלפון הזה. לדרוס אותו?')){ghStatus('');return}
+    }
+    const body={
+      message:'עדכון הגדרות '+new Date().toISOString().slice(0,16).replace('T',' '),
+      content:b64enc(JSON.stringify({biz:state.biz,centers:state.centers,absences:state.absences},null,2)+'\n'),
+      branch:gh.branch||'main'
+    };
+    if(cur)body.sha=cur.sha;
+    const r=await fetch(ghUrl(),{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},ghHeaders()),body:JSON.stringify(body)});
+    if(!r.ok)throw new Error(r.status===401||r.status===403?'אין הרשאת כתיבה (Contents: Read and write)':'GitHub '+r.status);
+    const j=await r.json();ghSha=j.content.sha;
+    ghStatus('נשמר ב־GitHub ✓');
+  }catch(e){ghStatus('שגיאה בשמירה: '+e.message)}
+}
+
+function migrate(){
+  state.centers.forEach(c=>c.groups.forEach(g=>{
+    if(!g.counts){g.counts={};const n=c.days.length||1;c.days.forEach(d=>g.counts[d]=Math.round((g.count||0)/n*100)/100)}
+  }));
+}
+migrate();
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function save(){saveLocal();if(gh.auto&&ghOk()){clearTimeout(ghTimer);ghTimer=setTimeout(()=>ghSave(true),2500)}}
+
+const now=new Date();
+let ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function uid(){return 'c'+Math.random().toString(36).slice(2,9)}
+function fmt(n){return Number(n).toLocaleString('he-IL')}
+
+function show(w){
+  document.getElementById('gen').style.display=w==='gen'?'':'none';
+  document.getElementById('settings').style.display=w==='set'?'':'none';
+  document.getElementById('tabGen').classList.toggle('on',w==='gen');
+  document.getElementById('tabSet').classList.toggle('on',w==='set');
+  if(w==='gen')renderGen(); else renderSet();
+}
+
+/* ---------- Settings ---------- */
+function renderSet(){
+  const el=document.getElementById('settings');
+  let h=`<div class="card"><label class="f">שם העסק (מופיע בכותרת)</label>
+    <input type="text" value="${esc(state.biz)}" oninput="state.biz=this.value;save()"></div>`;
+  state.centers.forEach((c,ci)=>{
+    h+=`<div class="card">
+      <div class="head"><h2>מעון ${ci+1}</h2><button class="btn del" onclick="delCenter(${ci})">מחק מעון</button></div>
+      <label class="f">שם המעון</label>
+      <input type="text" value="${esc(c.name)}" oninput="state.centers[${ci}].name=this.value;save()">
+      <div class="sub">ימי עבודה קבועים</div>
+      <div class="days">${DAYN.map((d,i)=>`<button class="chip ${c.days.includes(i)?'on':''}" onclick="toggleDay(${ci},${i})">${d}</button>`).join('')}</div>
+      <div class="sub">קבוצות</div>`;
+    const dsorted=[...c.days].sort((x,y)=>x-y);
+    c.groups.forEach((g,gi)=>{
+      h+=`<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px">
+        <div class="row">
+          <div><label class="f">סוג</label><input type="text" value="${esc(g.type)}" oninput="state.centers[${ci}].groups[${gi}].type=this.value;save()"></div>
+          <div><label class="f">מחיר לקבוצה ליום (₪)</label><input type="number" min="0" value="${g.price}" oninput="state.centers[${ci}].groups[${gi}].price=+this.value;save()"></div>
+          <div class="x"><button class="btn del" onclick="delGroup(${ci},${gi})">✕</button></div>
+        </div>
+        <div class="sub">כמות קבוצות לפי יום</div>
+        ${dsorted.length?`<div class="row">${dsorted.map(d=>`<div><label class="f">${DAYN[d]}</label><input type="number" min="0" step="any" value="${(g.counts&&g.counts[d])||0}" oninput="setCount(${ci},${gi},${d},this.value)"></div>`).join('')}</div>`:`<div class="note">בחרו ימי עבודה למעלה.</div>`}
+      </div>`;
+    });
+    h+=`<button class="btn ghost" onclick="addGroup(${ci})">+ הוסף סוג קבוצה</button></div>`;
+  });
+  h+=`<button class="btn" onclick="addCenter()">+ הוסף מעון</button>`;
+  h+=`<div class="card" style="margin-top:22px">
+    <div class="head"><h2>סנכרון עם GitHub (לא חובה)</h2></div>
+    <div class="note" style="margin-bottom:10px">ההגדרות, המעונות והחיסורים נשמרים בקובץ בריפו שלך, ונקראים משם. מומלץ ריפו פרטי נפרד.</div>
+    <div class="row" style="margin-bottom:8px">
+      <div><label class="f">ריפו (user/repo)</label><input type="text" dir="ltr" placeholder="myuser/payment-requests-data" value="${esc(gh.repo)}" oninput="gh.repo=this.value;saveGh()"></div>
+      <div><label class="f">ענף</label><input type="text" dir="ltr" value="${esc(gh.branch)}" oninput="gh.branch=this.value;saveGh()"></div>
+      <div><label class="f">שם הקובץ</label><input type="text" dir="ltr" value="${esc(gh.path)}" oninput="gh.path=this.value;saveGh()"></div>
+    </div>
+    <label class="f">טוקן (Fine-grained, הרשאת Contents: Read and write)</label>
+    <input type="password" dir="ltr" autocomplete="off" value="${esc(gh.token)}" oninput="gh.token=this.value;saveGh()">
+    <label style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" ${gh.auto?'checked':''} onchange="gh.auto=this.checked;saveGh()"> סנכרון אוטומטי (טעינה בפתיחה, שמירה אחרי כל שינוי)</label>
+    <div class="actions"><button class="btn" onclick="ghSave(false)">שמור ל־GitHub</button><button class="btn ghost" onclick="ghLoad()">טען מ־GitHub</button></div>
+    <div class="note" id="gh-status" style="margin-top:8px"></div>
+    <div class="note" style="margin-top:6px">הטוקן נשמר רק בדפדפן של המכשיר הזה.</div>
+  </div>`;
+  el.innerHTML=h;
+}
+function addCenter(){
+  const one=()=>({0:1,1:1,2:1,3:1,4:1});
+  state.centers.push({id:uid(),name:'',days:[0,1,2,3,4],groups:[
+    {type:'תינוקייה',counts:one(),price:90},{type:'פעוטות',counts:one(),price:100},{type:'בוגרים',counts:one(),price:110}]});
+  save();renderSet();
+}
+function delCenter(i){if(confirm('למחוק את המעון?')){state.centers.splice(i,1);save();renderSet()}}
+function addGroup(ci){state.centers[ci].groups.push({type:'',counts:{},price:0});save();renderSet()}
+function setCount(ci,gi,d,v){const g=state.centers[ci].groups[gi];g.counts=g.counts||{};g.counts[d]=+v||0;save()}
+function delGroup(ci,gi){state.centers[ci].groups.splice(gi,1);save();renderSet()}
+function toggleDay(ci,d){
+  const a=state.centers[ci].days,i=a.indexOf(d);
+  if(i>=0)a.splice(i,1);else a.push(d);
+  save();renderSet();
+}
+
+/* ---------- Generate ---------- */
+function workingDates(c){
+  const [y,m]=ym.split('-').map(Number);
+  const n=new Date(y,m,0).getDate(),out=[];
+  for(let d=1;d<=n;d++){
+    const dt=new Date(y,m-1,d);
+    if(c.days.includes(dt.getDay()))out.push({d,wd:dt.getDay(),iso:ym+'-'+String(d).padStart(2,'0')});
+  }
+  return out;
+}
+function toggleAbs(cid,iso){
+  const k=ym+'|'+cid;
+  const a=state.absences[k]=state.absences[k]||[];
+  const i=a.indexOf(iso);
+  if(i>=0)a.splice(i,1);else a.push(iso);
+  save();renderGen();
+}
+function setMonth(v){if(v){ym=v;renderGen()}}
+
+function renderGen(){
+  const el=document.getElementById('gen');
+  const [y,m]=ym.split('-').map(Number);
+  let h=`<div class="card ctl"><label class="f">חודש</label>
+    <div class="row"><div><input type="month" value="${ym}" onchange="setMonth(this.value)"></div>
+    <div class="x"><button class="btn" onclick="printDocs()">הדפס / שמור PDF לכולם</button></div></div>
+    <div class="note" style="margin-top:8px">לחיצה על תאריך מסמנת אותו כחיסור (יקוזז מהסכום).</div></div>`;
+  if(!state.centers.length){
+    h+=`<div class="card">עדיין לא הוגדרו מעונות. עברו ללשונית "הגדרות".</div>`;
+    el.innerHTML=h;return;
+  }
+  state.centers.forEach(c=>{
+    const work=workingDates(c);
+    const abs=new Set(state.absences[ym+'|'+c.id]||[]);
+    const workIso=new Set(work.map(w=>w.iso));
+    const absEff=[...abs].filter(a=>workIso.has(a));
+    const eff=work.length-absEff.length;
+    let rows='',total=0;
+    c.groups.filter(g=>Object.values(g.counts||{}).some(v=>v>0)).forEach(g=>{
+      const qty=Math.round(work.filter(w=>!abs.has(w.iso)).reduce((n,w)=>n+((g.counts&&g.counts[w.wd])||0),0)*100)/100;
+      const sum=Math.round(qty*g.price*100)/100;total+=sum;
+      rows+=`<tr><td>${esc(g.type)}</td><td>${g.price}</td><td>${qty}</td><td>${sum}</td></tr>`;
+    });
+    const absTxt=absEff.sort().map(a=>{const p=a.split('-');return +p[2]+'.'+ +p[1]}).join(', ');
+    h+=`<div class="card" data-id="${c.id}">
+      <div class="ctl">
+        <div class="head"><h2>${esc(c.name||'(ללא שם)')}</h2>
+          <span class="note">${eff} ימי עבודה${absEff.length?` (${absEff.length} חיסורים)`:''}</span></div>
+        ${work.length?`<div class="days">${work.map(w=>`<button class="chip ${abs.has(w.iso)?'abs':''}" onclick="toggleAbs('${c.id}','${w.iso}')">${DAYN[w.wd]} ${w.d}.${m}</button>`).join('')}</div>`:`<div class="note">לא הוגדרו ימי עבודה למעון הזה.</div>`}
+        <div class="actions">
+          <button class="btn" onclick="shareDoc('${c.id}')">שתף קובץ</button>
+          <button class="btn ghost" onclick="printDocs('${c.id}')">הדפס / שמור PDF</button>
+        </div>
+        <div class="note" id="st-${c.id}" style="margin-top:8px"></div>
+      </div>
+      <div class="doc" data-id="${c.id}">
+        <div class="bsd">בס״ד</div>
+        <div class="inner">
+          <h3>״${esc(state.biz)}״</h3>
+          <div class="ttl">דרישת תשלום – ${MONTHS[m-1]} ${y}</div>
+          <h4>פירוט שעות ${esc(c.name||'המחנה')}</h4>
+          <table><thead><tr><th>קבוצה</th><th>סכום</th><th>כמות</th><th>סה״כ</th></tr></thead>
+          <tbody>${rows}</tbody>
+          <tfoot><tr><td></td><td></td><td>סה״כ</td><td>${fmt(total)} ש"ח</td></tr></tfoot></table>
+          ${absTxt?`<div class="abnote">לא כולל ימי חיסור: ${absTxt}</div>`:''}
+        </div>
+      </div>
+    </div>`;
+  });
+  el.innerHTML=h;
+  setUnits();
+}
+
+function printDocs(onlyId){
+  document.querySelectorAll('#gen .card[data-id]').forEach(c=>{
+    c.classList.toggle('noprint',!!onlyId&&c.dataset.id!==onlyId);
+  });
+  window.print();
+  document.querySelectorAll('#gen .card[data-id]').forEach(c=>c.classList.remove('noprint'));
+}
+
+/* ---------- Send ---------- */
+let canShareFiles=false;
+try{canShareFiles=!!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.pdf',{type:'application/pdf'})]}))}catch(e){}
+
+function setUnits(){document.querySelectorAll('.doc').forEach(d=>d.style.setProperty('--u',(d.clientWidth/100)+'px'))}
+window.addEventListener('resize',setUnits);
+window.addEventListener('beforeprint',()=>document.querySelectorAll('.doc').forEach(d=>d.style.setProperty('--u','8.16px')));
+window.addEventListener('afterprint',setUnits);
+
+function setStatus(cid,t){const e=document.getElementById('st-'+cid);if(e)e.textContent=t||''}
+function monthLabel(){const [y,m]=ym.split('-').map(Number);return MONTHS[m-1]+' '+y}
+function msgText(c){return 'שלום, מצורפת דרישת תשלום '+monthLabel()+' – '+state.biz+(c.name?' ('+c.name+')':'')+'.'}
+
+async function makePdf(cid){
+  if(!window.html2canvas||!window.jspdf)throw new Error('libs');
+  const src=document.querySelector('.doc[data-id="'+cid+'"]');
+  const holder=document.createElement('div');
+  holder.style.cssText='position:fixed;left:-10000px;top:0;width:816px';
+  const clone=src.cloneNode(true);
+  clone.style.setProperty('--u','8.16px');
+  clone.style.border='none';clone.style.borderRadius='0';clone.style.margin='0';
+  holder.appendChild(clone);document.body.appendChild(holder);
+  try{
+    const canvas=await html2canvas(clone,{scale:2,backgroundColor:'#ffffff'});
+    const pdf=new jspdf.jsPDF({unit:'pt',format:'letter'});
+    pdf.addImage(canvas.toDataURL('image/jpeg',0.95),'JPEG',0,0,612,792);
+    const c=state.centers.find(x=>x.id===cid);
+    return new File([pdf.output('blob')],'דרישת תשלום - '+(c.name||'מעון')+' - '+monthLabel()+'.pdf',{type:'application/pdf'});
+  }finally{holder.remove()}
+}
+function downloadFile(f){
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+
+async function shareDoc(cid){
+  const c=state.centers.find(x=>x.id===cid);
+  setStatus(cid,'מכין PDF...');
+  try{
+    const file=await makePdf(cid);
+    if(canShareFiles){
+      await navigator.share({files:[file],text:msgText(c)});
+      setStatus(cid,'');
+    }else{
+      downloadFile(file);
+      setStatus(cid,'השיתוף לא נתמך בדפדפן הזה, ולכן הקובץ נשמר במכשיר.');
+    }
+  }catch(e){setStatus(cid,e&&e.name==='AbortError'?'':'לא הצלחתי להכין את ה־PDF (נדרש חיבור לאינטרנט).')}
+}
+
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if(!state.centers.length){show('set')}else{renderGen()}
+if(gh.auto&&ghOk())ghLoad();
+</script>
+</body>
+</html>
