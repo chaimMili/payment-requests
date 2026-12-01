@@ -99,6 +99,26 @@ let gh={repo:'',branch:'main',path:'settings.json',token:'',auto:false};
 try{Object.assign(gh,JSON.parse(localStorage.getItem(GHKEY)||'{}'))}catch(e){}
 function saveGh(){try{localStorage.setItem(GHKEY,JSON.stringify(gh))}catch(e){}}
 let ghSha=null,ghTimer=null;
+function ghNorm(r){
+  return (r||'').trim().replace(/^https?:\/\/(www\.)?github\.com\//i,'').replace(/\.git$/i,'').replace(/^\/+|\/+$/g,'');
+}
+function ghReadForm(){
+  // read the real field values (browser autofill does not fire "input" events)
+  const g=id=>document.getElementById(id);
+  if(!g('gh-repo'))return;
+  gh.repo=ghNorm(g('gh-repo').value);g('gh-repo').value=gh.repo;
+  gh.branch=(g('gh-branch').value||'main').trim();
+  gh.path=(g('gh-path').value||'settings.json').trim();
+  gh.token=g('gh-token').value.trim();
+  gh.auto=g('gh-auto').checked;
+  saveGh();
+}
+function ghMissing(){
+  if(!(gh.repo||'').trim())return 'חסר ריפו.';
+  if(!/^[^\/\s]+\/[^\/\s]+$/.test(gh.repo.trim()))return 'הריפו צריך להיות בצורה user/repo, למשל chaimMili/payment-requests-data.';
+  if(!(gh.token||'').trim())return 'חסר טוקן.';
+  return '';
+}
 function ghOk(){return /^[^\/\s]+\/[^\/\s]+$/.test((gh.repo||'').trim())&&!!(gh.token||'').trim()}
 function ghUrl(){return 'https://api.github.com/repos/'+gh.repo.trim()+'/contents/'+(gh.path||'settings.json').split('/').map(encodeURIComponent).join('/')}
 function ghHeaders(){return {Authorization:'Bearer '+gh.token.trim(),Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}}
@@ -124,7 +144,7 @@ async function ghGet(){
   return {sha:j.sha,data:JSON.parse(b64dec(j.content))};
 }
 async function ghTest(){
-  if(!ghOk()){ghStatus('מלא ריפו (user/repo) וטוקן.');return}
+  ghReadForm();if(!ghOk()){ghStatus(ghMissing());return}
   try{
     ghStatus('בודק חיבור...');
     const rr=await fetch('https://api.github.com/repos/'+gh.repo.trim(),{headers:ghHeaders(),cache:'no-store'});
@@ -139,7 +159,7 @@ function ghSetupLink(){
   return location.origin+location.pathname+'#gh='+encodeURIComponent(b64enc(JSON.stringify(o)));
 }
 async function ghCopySetup(){
-  if(!ghOk()){ghStatus('מלא ריפו וטוקן קודם.');return}
+  ghReadForm();if(!ghOk()){ghStatus(ghMissing());return}
   const u=ghSetupLink();
   try{await navigator.clipboard.writeText(u);ghStatus('הקישור הועתק. פתח אותו במכשיר השני. הוא כולל את הטוקן, אז שלח אותו רק לעצמך.')}
   catch(e){prompt('העתק את הקישור:',u)}
@@ -156,7 +176,7 @@ function importSetup(){
 }
 function refresh(){if(document.getElementById('settings').style.display!=='none')renderSet();else renderGen()}
 async function ghLoad(){
-  if(!ghOk()){ghStatus('מלא ריפו (user/repo) וטוקן.');return}
+  ghReadForm();if(!ghOk()){ghStatus(ghMissing());return}
   try{
     ghStatus('טוען...');
     const r=await ghGet();
@@ -170,7 +190,7 @@ async function ghLoad(){
   }catch(e){ghStatus('שגיאה בטעינה: '+e.message)}
 }
 async function ghSave(auto){
-  if(!ghOk()){ghStatus('מלא ריפו (user/repo) וטוקן.');return}
+  ghReadForm();if(!ghOk()){ghStatus(ghMissing());return}
   try{
     ghStatus('שומר...');
     const cur=await ghGet();
@@ -247,13 +267,13 @@ function renderSet(){
     <div class="head"><h2>סנכרון עם GitHub (לא חובה)</h2></div>
     <div class="note" style="margin-bottom:10px">ההגדרות, המעונות והחיסורים נשמרים בקובץ בריפו שלך, ונקראים משם. מומלץ ריפו פרטי נפרד.</div>
     <div class="row" style="margin-bottom:8px">
-      <div><label class="f">ריפו (user/repo)</label><input type="text" dir="ltr" placeholder="myuser/payment-requests-data" value="${esc(gh.repo)}" oninput="gh.repo=this.value;saveGh()"></div>
-      <div><label class="f">ענף</label><input type="text" dir="ltr" value="${esc(gh.branch)}" oninput="gh.branch=this.value;saveGh()"></div>
-      <div><label class="f">שם הקובץ</label><input type="text" dir="ltr" value="${esc(gh.path)}" oninput="gh.path=this.value;saveGh()"></div>
+      <div><label class="f">ריפו (user/repo)</label><input type="text" dir="ltr" id="gh-repo" placeholder="chaimMili/payment-requests-data" value="${esc(gh.repo)}" oninput="gh.repo=this.value;saveGh()"></div>
+      <div><label class="f">ענף</label><input type="text" dir="ltr" id="gh-branch" value="${esc(gh.branch)}" oninput="gh.branch=this.value;saveGh()"></div>
+      <div><label class="f">שם הקובץ</label><input type="text" dir="ltr" id="gh-path" value="${esc(gh.path)}" oninput="gh.path=this.value;saveGh()"></div>
     </div>
     <label class="f">טוקן (Fine-grained, הרשאת Contents: Read and write)</label>
-    <input type="password" dir="ltr" autocomplete="off" value="${esc(gh.token)}" oninput="gh.token=this.value;saveGh()">
-    <label style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" ${gh.auto?'checked':''} onchange="gh.auto=this.checked;saveGh()"> סנכרון אוטומטי (טעינה בפתיחה, שמירה אחרי כל שינוי)</label>
+    <input type="password" dir="ltr" id="gh-token" autocomplete="off" value="${esc(gh.token)}" oninput="gh.token=this.value;saveGh()">
+    <label style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" id="gh-auto" ${gh.auto?'checked':''} onchange="gh.auto=this.checked;saveGh()"> סנכרון אוטומטי (טעינה בפתיחה, שמירה אחרי כל שינוי)</label>
     <div class="actions"><button class="btn" onclick="ghSave(false)">שמור ל־GitHub</button><button class="btn ghost" onclick="ghLoad()">טען מ־GitHub</button><button class="btn ghost" onclick="ghTest()">בדוק חיבור</button><button class="btn ghost" onclick="ghCopySetup()">העתק קישור הגדרה למכשיר אחר</button></div>
     <div class="note" id="gh-status" style="margin-top:8px"></div>
     <div class="note" style="margin-top:6px">הטוקן נשמר רק בדפדפן של המכשיר הזה.</div>
