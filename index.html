@@ -105,12 +105,54 @@ function ghHeaders(){return {Authorization:'Bearer '+gh.token.trim(),Accept:'app
 function ghStatus(t){const e=document.getElementById('gh-status');if(e)e.textContent=t||''}
 function b64enc(str){const b=new TextEncoder().encode(str);let bin='';b.forEach(x=>bin+=String.fromCharCode(x));return btoa(bin)}
 function b64dec(b64){const bin=atob(b64.replace(/\s/g,''));return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))}
+async function ghErr(r){
+  let m='';try{m=(await r.json()).message||''}catch(e){}
+  if(r.status===401)return 'הטוקן לא תקין או שפג תוקפו';
+  if(r.status===403)return 'אין הרשאה'+(m?' ('+m+')':'');
+  if(r.status===404)return 'לא נמצא: הריפו לא קיים, או שלטוקן אין גישה אליו';
+  return 'GitHub '+r.status+(m?': '+m:'');
+}
 async function ghGet(){
   const r=await fetch(ghUrl()+'?ref='+encodeURIComponent(gh.branch||'main'),{headers:ghHeaders(),cache:'no-store'});
-  if(r.status===404)return null;
-  if(!r.ok)throw new Error(r.status===401||r.status===403?'אין הרשאה (בדוק טוקן והרשאות)':'GitHub '+r.status);
+  if(r.status===404){
+    const rr=await fetch('https://api.github.com/repos/'+gh.repo.trim(),{headers:ghHeaders(),cache:'no-store'});
+    if(!rr.ok)throw new Error(await ghErr(rr));
+    return null; // repo is fine, file just does not exist yet
+  }
+  if(!r.ok)throw new Error(await ghErr(r));
   const j=await r.json();
   return {sha:j.sha,data:JSON.parse(b64dec(j.content))};
+}
+async function ghTest(){
+  if(!ghOk()){ghStatus('מלא ריפו (user/repo) וטוקן.');return}
+  try{
+    ghStatus('בודק חיבור...');
+    const rr=await fetch('https://api.github.com/repos/'+gh.repo.trim(),{headers:ghHeaders(),cache:'no-store'});
+    if(!rr.ok)throw new Error(await ghErr(rr));
+    const j=await rr.json();
+    const f=await ghGet();
+    ghStatus('הריפו נמצא'+(j.private?' (פרטי)':'')+'. הרשאת כתיבה: '+((j.permissions&&j.permissions.push)?'יש':'אין (צריך Contents: Read and write)')+'. הקובץ: '+(f?'קיים':'עדיין לא קיים, לחץ "שמור ל־GitHub"'));
+  }catch(e){ghStatus('שגיאה: '+e.message)}
+}
+function ghSetupLink(){
+  const o={repo:gh.repo,branch:gh.branch,path:gh.path,token:gh.token,auto:true};
+  return location.origin+location.pathname+'#gh='+encodeURIComponent(b64enc(JSON.stringify(o)));
+}
+async function ghCopySetup(){
+  if(!ghOk()){ghStatus('מלא ריפו וטוקן קודם.');return}
+  const u=ghSetupLink();
+  try{await navigator.clipboard.writeText(u);ghStatus('הקישור הועתק. פתח אותו במכשיר השני. הוא כולל את הטוקן, אז שלח אותו רק לעצמך.')}
+  catch(e){prompt('העתק את הקישור:',u)}
+}
+function importSetup(){
+  const m=location.hash.match(/^#gh=(.+)$/);
+  if(!m)return;
+  try{
+    const o=JSON.parse(b64dec(decodeURIComponent(m[1])));
+    Object.assign(gh,{repo:o.repo||'',branch:o.branch||'main',path:o.path||'settings.json',token:o.token||'',auto:!!o.auto});
+    saveGh();
+  }catch(e){}
+  history.replaceState(null,'',location.pathname+location.search);
 }
 function refresh(){if(document.getElementById('settings').style.display!=='none')renderSet();else renderGen()}
 async function ghLoad(){
@@ -143,7 +185,7 @@ async function ghSave(auto){
     };
     if(cur)body.sha=cur.sha;
     const r=await fetch(ghUrl(),{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},ghHeaders()),body:JSON.stringify(body)});
-    if(!r.ok)throw new Error(r.status===401||r.status===403?'אין הרשאת כתיבה (Contents: Read and write)':'GitHub '+r.status);
+    if(!r.ok)throw new Error(await ghErr(r));
     const j=await r.json();ghSha=j.content.sha;
     ghStatus('נשמר ב־GitHub ✓');
   }catch(e){ghStatus('שגיאה בשמירה: '+e.message)}
@@ -212,7 +254,7 @@ function renderSet(){
     <label class="f">טוקן (Fine-grained, הרשאת Contents: Read and write)</label>
     <input type="password" dir="ltr" autocomplete="off" value="${esc(gh.token)}" oninput="gh.token=this.value;saveGh()">
     <label style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" ${gh.auto?'checked':''} onchange="gh.auto=this.checked;saveGh()"> סנכרון אוטומטי (טעינה בפתיחה, שמירה אחרי כל שינוי)</label>
-    <div class="actions"><button class="btn" onclick="ghSave(false)">שמור ל־GitHub</button><button class="btn ghost" onclick="ghLoad()">טען מ־GitHub</button></div>
+    <div class="actions"><button class="btn" onclick="ghSave(false)">שמור ל־GitHub</button><button class="btn ghost" onclick="ghLoad()">טען מ־GitHub</button><button class="btn ghost" onclick="ghTest()">בדוק חיבור</button><button class="btn ghost" onclick="ghCopySetup()">העתק קישור הגדרה למכשיר אחר</button></div>
     <div class="note" id="gh-status" style="margin-top:8px"></div>
     <div class="note" style="margin-top:6px">הטוקן נשמר רק בדפדפן של המכשיר הזה.</div>
   </div>`;
@@ -365,6 +407,7 @@ async function shareDoc(cid){
 }
 
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+importSetup();
 if(!state.centers.length){show('set')}else{renderGen()}
 if(gh.auto&&ghOk())ghLoad();
 </script>
